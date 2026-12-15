@@ -1,6 +1,6 @@
 {
-  "version": "5.1.0",
-  "notes": "Added Fate's Blade preset (Red Bar 0xB12727 + Golden Fish 0xFDE03C) in Special Rod list",
+  "version": "5.1.1",
+  "notes": "Fixed Fate's Blade preset to use Precision mode (uses exact Red Bar 0xB12727 + Golden Fish 0xFDE03C)",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
