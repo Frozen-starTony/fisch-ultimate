@@ -28,7 +28,7 @@ DllCall("winmm\timeBeginPeriod", "UInt", 1)
 ; ============================================================================
 global ConfigFile := A_ScriptDir "\config.ini"
 global LogFile := A_ScriptDir "\debug.log"
-global AppVersion := "4.1.0"
+global AppVersion := "4.2.0"
 global UpdateManifestUrl := "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/version.json"
 global IsRunning := false
 global IsMouseHeld := false
@@ -64,7 +64,9 @@ global Cfg := Map(
     "Kp", 0.60,
     "Kd", 0.52,
     "VelSmooth", 0.28,
-    "StopMult", 0.28
+    "StopMult", 0.28,
+    "GeminiApiKey", "",
+    "GeminiModel", "gemini-2.5-flash"
 )
 
 ; Game geometry (auto-updated from Roblox window)
@@ -1747,7 +1749,7 @@ global lblStatus := MainGui.Add("Text", "w330 h24 Center y+8 Background1E1E2E +0
 
 ; Tabs
 MainGui.SetFont("s9 norm cCDD6F4", "Segoe UI")
-global Tabs := MainGui.Add("Tab3", "w330 h355 y+8", ["Главная", "Тюнинг", "Хоткеи и Лог"])
+global Tabs := MainGui.Add("Tab3", "w330 h355 y+8", ["Главная", "Тюнинг", "AI (Gemini)", "Лог"])
 
 ; --- TAB 1: MAIN ---
 Tabs.UseTab(1)
@@ -1845,13 +1847,43 @@ btnSaveTune.OnEvent("Click", (*) => (SyncGuiToCfg(), AddLog("Настройки 
 btnTestZone.OnEvent("Click", (*) => ShowZonePreview())
 btnPipette.OnEvent("Click", (*) => InspectPixelUnderMouse())
 
-; --- TAB 3: HOTKEYS & LOG ---
+; --- TAB 3: AI (GEMINI) ---
 Tabs.UseTab(3)
+
+MainGui.SetFont("s8 bold cCBA6F7", "Segoe UI")
+MainGui.Add("Text", "x26 y+10 w306", "Gemini API Key (хранится только локально в config.ini):")
+MainGui.SetFont("s9 norm c11111B", "Consolas")
+global edGeminiKey := MainGui.Add("Edit", "x26 y+3 w306 Password", Cfg["GeminiApiKey"])
+edGeminiKey.OnEvent("Change", (*) => SyncGuiToCfg())
+
+MainGui.SetFont("s8 bold c89B4FA", "Segoe UI")
+MainGui.Add("Text", "x26 y+8 w306", "Модель Gemini:")
+MainGui.SetFont("s9 norm c11111B", "Segoe UI")
+modelChoice := (Cfg["GeminiModel"] == "gemini-2.5-flash-lite") ? 2 : 1
+global ddlGeminiModel := MainGui.Add("DropDownList", "x26 y+3 w306 Choose" modelChoice, [
+    "gemini-2.5-flash (Умная + Vision)",
+    "gemini-2.5-flash-lite (Максимальная скорость)"
+])
+ddlGeminiModel.OnEvent("Change", (*) => SyncGuiToCfg())
+
+MainGui.SetFont("s9 bold c11111B", "Segoe UI")
+btnAiCalib := MainGui.Add("Button", "x26 y+10 w306 h28", "AI Калибровка удочки по экрану (F10)")
+btnAiCoach := MainGui.Add("Button", "x26 y+6 w306 h28", "AI Анализ логов и авто-тюнинг PD")
+btnAiCalib.OnEvent("Click", (*) => RunGeminiVisionCalibrate())
+btnAiCoach.OnEvent("Click", (*) => RunGeminiLogCoach())
+
+MainGui.SetFont("s8 bold cA6E3A1", "Segoe UI")
+MainGui.Add("Text", "x26 y+8 w306", "Ответ Gemini AI:")
+MainGui.SetFont("s8 norm cCDD6F4", "Segoe UI")
+global edAiOut := MainGui.Add("Edit", "x26 y+3 w306 h118 ReadOnly Multi Background181825", "Нажми F10 во время мини-игры — Gemini проанализирует полосу и сам подберёт цвета и физику, или нажми «AI Анализ логов».")
+
+; --- TAB 4: HOTKEYS & LOG ---
+Tabs.UseTab(4)
 
 MainGui.SetFont("s9 bold cA6E3A1", "Segoe UI")
 MainGui.Add("Text", "x26 y+10 w306", "Горячие клавиши (без конфликтов):")
 MainGui.SetFont("s9 norm cCDD6F4", "Consolas")
-MainGui.Add("Text", "x26 y+4 w306", "F1 / Numpad1 — Старт / Пауза`nF2           — Показать / поднять окно`nF3           — Перезагрузить скрипт`nF4           — Сброс позы удочки (1 -> 1)`nF8           — Пипетка цвета и координаты`nF9           — Тест детектора бара/рыбы`nF12          — Полный выход")
+MainGui.Add("Text", "x26 y+4 w306", "F1 / Numpad1 — Старт / Пауза`nF2           — Показать / поднять окно`nF3           — Перезагрузить скрипт`nF4           — Сброс позы удочки (1 -> 1)`nF8 / F9      — Пипетка / Тест детектора`nF10          — AI Калибровка (Gemini Vision)`nF12          — Полный выход")
 
 MainGui.SetFont("s8 bold c89B4FA", "Segoe UI")
 MainGui.Add("Text", "x26 y+10 w95", "Лог событий:")
@@ -2013,7 +2045,7 @@ ApplyOtaUpdate(downloadUrl, newVer) {
 ; ============================================================================
 SyncGuiToCfg() {
     global Cfg, ddlShake, ddlPreset, ddlTheme, ddlStealth, chkBreaks, chkAntiAFK, chkHUD, chkTop, chkRhythm
-    global edCast, edTimeout, edKp, edKd, edStop, edBreakEvery, edFishHex, edBarHex
+    global edCast, edTimeout, edKp, edKd, edStop, edBreakEvery, edFishHex, edBarHex, edGeminiKey, ddlGeminiModel
 
     Cfg["ShakeMode"] := ddlShake.Value
     Cfg["RodPreset"] := ddlPreset.Value
@@ -2033,6 +2065,8 @@ SyncGuiToCfg() {
     try Cfg["BreakEvery"] := Max(0, Min(200, Integer(edBreakEvery.Value)))
     Cfg["CustomFishHex"] := RegExReplace(Trim(edFishHex.Value), "^(0x|#)", "")
     Cfg["CustomBarHex"] := RegExReplace(Trim(edBarHex.Value), "^(0x|#)", "")
+    Cfg["GeminiApiKey"] := Trim(edGeminiKey.Value)
+    Cfg["GeminiModel"] := (ddlGeminiModel.Value == 2) ? "gemini-2.5-flash-lite" : "gemini-2.5-flash"
 
     SaveConfig()
 }
@@ -2211,6 +2245,200 @@ TestLiveDetector() {
     SetTimer () => ToolTip("",,, 11), -4000
 }
 
+; ============================================================================
+;   GEMINI AI ENGINE (VISION ROD CALIBRATION + LOG AUTO-TUNER)
+; ============================================================================
+JsonEscape(str) {
+    str := StrReplace(str, "\", "\\")
+    str := StrReplace(str, '"', '\"')
+    str := StrReplace(str, "`r", "")
+    str := StrReplace(str, "`n", "\n")
+    str := StrReplace(str, "`t", "\t")
+    return str
+}
+
+CallGeminiAPI(promptText, base64Png := "") {
+    global Cfg
+    SyncGuiToCfg()
+    apiKey := Trim(Cfg["GeminiApiKey"])
+    if (apiKey == "")
+        return { ok: false, text: "API-ключ Gemini не задан. Вставь ключ на вкладке AI (Gemini)." }
+
+    model := Cfg["GeminiModel"]
+    if (model == "")
+        model := "gemini-2.5-flash"
+
+    ; Auto-select endpoint based on key format (AQ.* = Vertex Express, AIza* = Google AI Studio)
+    if (SubStr(apiKey, 1, 3) == "AQ.")
+        url := "https://aiplatform.googleapis.com/v1/publishers/google/models/" model ":generateContent?key=" apiKey
+    else
+        url := "https://generativelanguage.googleapis.com/v1beta/models/" model ":generateContent?key=" apiKey
+
+    partsJson := '{"text":"' JsonEscape(promptText) '"}'
+    if (base64Png != "")
+        partsJson .= ',{"inlineData":{"mimeType":"image/png","data":"' base64Png '"}}'
+
+    payload := '{"contents":[{"role":"user","parts":[' partsJson ']}],"generationConfig":{"temperature":0.15,"maxOutputTokens":350}}'
+
+    try {
+        whr := ComObject("WinHttp.WinHttpRequest.5.1")
+        whr.SetTimeouts(4000, 4000, 8000, 15000)
+        whr.Open("POST", url, false)
+        whr.SetRequestHeader("Content-Type", "application/json")
+        whr.Send(payload)
+
+        if (whr.Status != 200) {
+            errBody := whr.ResponseText
+            if InStr(errBody, "User location is not supported")
+                return { ok: false, text: "HTTP 400: Регион заблокирован Google AI Studio. Включи VPN и повтори." }
+            if (whr.Status == 403)
+                return { ok: false, text: "HTTP 403: В проекте Google Cloud не включён Vertex AI / Generative API для этого ключа (или нужен ключ AIza из aistudio.google.com + VPN)." }
+            return { ok: false, text: "HTTP " whr.Status ": " SubStr(errBody, 1, 220) }
+        }
+
+        resp := whr.ResponseText
+        if RegExMatch(resp, '"text"\s*:\s*"((?:[^"\\]|\\.)*)"', &mTxt) {
+            txt := mTxt[1]
+            txt := StrReplace(txt, "\n", "`r`n")
+            txt := StrReplace(txt, '\"', '"')
+            txt := StrReplace(txt, "\\", "\")
+            return { ok: true, text: txt }
+        }
+        return { ok: false, text: "Пустой ответ от Gemini." }
+    } catch as err {
+        return { ok: false, text: "Ошибка сети: " err.Message }
+    }
+}
+
+CaptureBarRectBase64() {
+    global BarRect
+    UpdateGameGeometry()
+    b64File := A_Temp "\fisch_bar_b64.txt"
+    if FileExist(b64File)
+        FileDelete(b64File)
+    ps := Format(
+        'Add-Type -AssemblyName System.Drawing; '
+        . '$bmp = New-Object System.Drawing.Bitmap({1},{2}); '
+        . '$g = [System.Drawing.Graphics]::FromImage($bmp); '
+        . '$g.CopyFromScreen({3},{4},0,0,$bmp.Size); '
+        . '$ms = New-Object System.IO.MemoryStream; '
+        . '$bmp.Save($ms,[System.Drawing.Imaging.ImageFormat]::Png); '
+        . '[System.IO.File]::WriteAllText("{5}",[Convert]::ToBase64String($ms.ToArray())); '
+        . '$g.Dispose(); $bmp.Dispose(); $ms.Dispose()',
+        BarRect.w, BarRect.h, BarRect.x, BarRect.y, b64File
+    )
+    RunWait('powershell.exe -NoProfile -WindowStyle Hidden -Command "' ps '"',, "Hide")
+    if !FileExist(b64File)
+        return ""
+    data := Trim(FileRead(b64File))
+    try FileDelete(b64File)
+    return data
+}
+
+ApplyAiTuningJson(txt) {
+    global Cfg, edKp, edKd, edStop, edFishHex, edBarHex, ddlTheme
+    changed := []
+    if RegExMatch(txt, '"kp"\s*:\s*([0-9.]+)', &mKp) {
+        v := Max(0.25, Min(1.40, Float(mKp[1])))
+        Cfg["Kp"] := v, edKp.Value := Format("{:.2f}", v), changed.Push("Kp=" Format("{:.2f}", v))
+    }
+    if RegExMatch(txt, '"kd"\s*:\s*([0-9.]+)', &mKd) {
+        v := Max(0.15, Min(1.10, Float(mKd[1])))
+        Cfg["Kd"] := v, edKd.Value := Format("{:.2f}", v), changed.Push("Kd=" Format("{:.2f}", v))
+    }
+    if RegExMatch(txt, '"stop_mult"\s*:\s*([0-9.]+)', &mSt) {
+        v := Max(0.08, Min(0.60, Float(mSt[1])))
+        Cfg["StopMult"] := v, edStop.Value := Format("{:.2f}", v), changed.Push("Stop=" Format("{:.2f}", v))
+    }
+    if RegExMatch(txt, '"fish_hex"\s*:\s*"#?([0-9A-Fa-f]{6})"', &mFh) {
+        Cfg["CustomFishHex"] := StrUpper(mFh[1]), edFishHex.Value := Cfg["CustomFishHex"], changed.Push("Fish=#" Cfg["CustomFishHex"])
+    }
+    if RegExMatch(txt, '"bar_hex"\s*:\s*"#?([0-9A-Fa-f]{6})"', &mBh) {
+        Cfg["CustomBarHex"] := StrUpper(mBh[1]), edBarHex.Value := Cfg["CustomBarHex"], changed.Push("Bar=#" Cfg["CustomBarHex"])
+    }
+    if RegExMatch(txt, '"theme"\s*:\s*([1-5])', &mTh) {
+        t := Integer(mTh[1])
+        Cfg["BarTheme"] := t, ddlTheme.Choose(t), changed.Push("Theme=" t)
+    }
+    if (changed.Length > 0)
+        SaveConfig()
+    return changed
+}
+
+RunGeminiVisionCalibrate() {
+    global edAiOut
+    edAiOut.Value := "Снимаю полосу и отправляю в Gemini Vision..."
+    AddLog("AI (F10): запуск Vision-калибровки")
+    b64 := CaptureBarRectBase64()
+    if (b64 == "") {
+        edAiOut.Value := "Не удалось снять скриншот полосы."
+        return
+    }
+    prompt := "You are calibrating a Roblox Fisch fishing bar detector. Analyze this screenshot of the fishing minigame bar. "
+        . "Identify the fish needle/icon color (hex RRGGBB), the player control bar color (hex RRGGBB), and optimal PD controller gains for Perfect Catch. "
+        . "Reply ONLY with compact JSON: "
+        . '{"fish_hex":"RRGGBB","bar_hex":"RRGGBB","theme":1,"kp":0.60,"kd":0.52,"stop_mult":0.28,"summary":"short Russian explanation"}'
+        . " (theme: 1=Auto, 2=Standard White, 3=Dark/Symphony, 4=Astralius, 5=Custom colors)."
+    res := CallGeminiAPI(prompt, b64)
+    if (!res.ok) {
+        edAiOut.Value := res.text
+        AddLog("AI ошибка: " SubStr(res.text, 1, 80))
+        return
+    }
+    changed := ApplyAiTuningJson(res.text)
+    summary := RegExMatch(res.text, '"summary"\s*:\s*"([^"]+)"', &mSum) ? mSum[1] : res.text
+    outMsg := summary
+    if (changed.Length > 0) {
+        list := ""
+        for item in changed
+            list .= (list ? ", " : "") item
+        outMsg := "Применено: " list "`r`n`r`n" summary
+        AddLog("AI применил: " list)
+    }
+    edAiOut.Value := outMsg
+}
+
+RunGeminiLogCoach() {
+    global edAiOut, LogFile, Cfg
+    edAiOut.Value := "Анализирую debug.log через Gemini..."
+    logTail := "(лог пуст)"
+    if FileExist(LogFile) {
+        raw := FileRead(LogFile, "UTF-8")
+        lines := StrSplit(raw, "`n", "`r")
+        startIdx := Max(1, lines.Length - 35)
+        logTail := ""
+        Loop (lines.Length - startIdx + 1) {
+            ln := lines[startIdx + A_Index - 1]
+            if (ln != "")
+                logTail .= ln "`n"
+        }
+    }
+    prompt := Format(
+        "Analyze this Roblox Fisch macro log and current settings (Kp={1}, Kd={2}, StopMult={3}, ShakeMode={4}, BarTheme={5}). "
+        . "Suggest exact improved numeric values for better Perfect Catch rate. "
+        . 'Reply ONLY with compact JSON: {"kp":0.62,"kd":0.54,"stop_mult":0.26,"summary":"2 short Russian sentences explaining what was fixed"}.'
+        . "`nLog:`n{6}",
+        Cfg["Kp"], Cfg["Kd"], Cfg["StopMult"], Cfg["ShakeMode"], Cfg["BarTheme"], logTail
+    )
+    res := CallGeminiAPI(prompt)
+    if (!res.ok) {
+        edAiOut.Value := res.text
+        AddLog("AI лог-анализ: " SubStr(res.text, 1, 80))
+        return
+    }
+    changed := ApplyAiTuningJson(res.text)
+    summary := RegExMatch(res.text, '"summary"\s*:\s*"([^"]+)"', &mSum) ? mSum[1] : res.text
+    outMsg := summary
+    if (changed.Length > 0) {
+        list := ""
+        for item in changed
+            list .= (list ? ", " : "") item
+        outMsg := "Авто-тюнинг: " list "`r`n`r`n" summary
+        AddLog("AI авто-тюнинг: " list)
+    }
+    edAiOut.Value := outMsg
+}
+
 *F1:: ToggleMacro()
 *Numpad1:: ToggleMacro()
 *F2:: ShowMainWindow()
@@ -2218,4 +2446,5 @@ TestLiveDetector() {
 *F4:: ResetPose()
 *F8:: InspectPixelUnderMouse()
 *F9:: TestLiveDetector()
+*F10:: RunGeminiVisionCalibrate()
 *F12:: ExitClean()
