@@ -1,0 +1,4 @@
+config.ini
+debug.log
+*.log
+*_update.*
