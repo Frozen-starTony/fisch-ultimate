@@ -1,6 +1,6 @@
 {
-    "ahk_url":  "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk",
-    "version":  "4.2.0",
-    "exe_url":  "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
-    "notes":  "Gemini AI Vision Calibration (F10) + AI Log Auto-Tuner + Crisp 2-Zone PD"
+  "version": "5.0.0",
+  "notes": "Pro 10k-line DeepFish/Joix Engine: Perfect Catch PD, 15+ Special Rods (Astraeus, Tranquility, Pinions Aria, Darkheart), F1/F3/F12 hotkeys + OTA",
+  "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
+  "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
