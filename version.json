@@ -1,6 +1,6 @@
 {
-  "version": "5.0.1",
-  "notes": "Restored native DeepFish Pro GUI + F1/F3/F12 hotkeys + 10k-line Perfect Catch engine",
+  "version": "5.0.2",
+  "notes": "Instant GUI startup (removed Config Notice blocker) + 10k-line DeepFish Pro engine + F1/F3/F12",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
