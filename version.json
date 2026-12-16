@@ -1,6 +1,6 @@
 {
-  "version": "5.2.0",
-  "notes": "Zero-Delay Perfect Catch mode (6ms reaction for Colossal Squid / erratic bosses when Humanizer=Off + Solo/Turbo)",
+  "version": "5.3.0",
+  "notes": "Added Nico's Yarncaster preset (Pink-Peach gradient bar 0xF892AA->0xF6D19C + Pink Cat needle 0xFA86A1) tuned for Perfect Catch",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
