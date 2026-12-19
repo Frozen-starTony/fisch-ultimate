@@ -1,6 +1,6 @@
 {
-  "version": "5.3.2",
-  "notes": "Hardened FindBarByColor (min 40px width, solid edge run + vertical confirmation) so snow/UI noise never triggers false minigame or blocks Shake",
+  "version": "5.3.3",
+  "notes": "Require 2 consecutive frames of real control bar (MinigameVisible) before exiting Shake so dark background pixels never abort shaking early",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
