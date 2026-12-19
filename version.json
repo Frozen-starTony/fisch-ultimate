@@ -1,6 +1,6 @@
 {
-  "version": "5.3.3",
-  "notes": "Require 2 consecutive frames of real control bar (MinigameVisible) before exiting Shake so dark background pixels never abort shaking early",
+  "version": "5.4.0",
+  "notes": "Dedicated AstraeusScan() engine for Astral/Astraeus Serenade (gold '<' + purple '>' bar detection + glowing yellow orb fish tracker above bar)",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
