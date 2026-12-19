@@ -1,6 +1,6 @@
 {
-  "version": "5.4.1",
-  "notes": "Stricter AstraeusScan exit detection (require >=16 chevron hits + bar must be visible to trust yellow orb) so macro immediately exits after catch",
+  "version": "5.4.2",
+  "notes": "Astral/Astraeus Serenade switched back to native Lines edge detector (0.5px exact bar/needle lock on screenshot) with smooth PD tuning (Kp=0.58, Kd=0.36)",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
