@@ -1,6 +1,6 @@
 {
-  "version": "5.4.2",
-  "notes": "Astral/Astraeus Serenade switched back to native Lines edge detector (0.5px exact bar/needle lock on screenshot) with smooth PD tuning (Kp=0.58, Kd=0.36)",
+  "version": "5.4.3",
+  "notes": "Hybrid Astral/Astraeus Serenade: AstraeusScan chevron bar enter/exit (inset 2.2%, >=12 hits) + LineScan 0.5px needle tracking + yellow orb fallback",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
