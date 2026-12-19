@@ -1,6 +1,6 @@
 {
-  "version": "5.4.0",
-  "notes": "Dedicated AstraeusScan() engine for Astral/Astraeus Serenade (gold '<' + purple '>' bar detection + glowing yellow orb fish tracker above bar)",
+  "version": "5.4.1",
+  "notes": "Stricter AstraeusScan exit detection (require >=16 chevron hits + bar must be visible to trust yellow orb) so macro immediately exits after catch",
   "exe_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.exe",
   "ahk_url": "https://raw.githubusercontent.com/Frozen-starTony/fisch-ultimate/main/FischUltimate.ahk"
 }
